@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SlotSync event</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗓️</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header><a class="logo" href="/">🗓 Slot<span>Sync</span></a><div class="spacer"></div><button class="btn" id="share">🔗 Copy invite link</button><a class="btn" id="csv">⬇ CSV</a></header>
+  <div class="wrap">
+    <div class="ev-head">
+      <div><h1 id="title">Loading…</h1><p class="muted" id="desc"></p>
+        <div class="chips"><span class="chip" id="c-tz"></span><span class="chip" id="c-people"></span><span class="chip live" id="c-live">● live</span><span class="chip hidden" id="c-admin">👑 organizer</span></div>
+      </div>
+      <div style="min-width:240px"><label style="margin-top:0">Show times in</label><select id="viewtz"></select></div>
+    </div>
+
+    <div class="final hidden" id="final"><div><b>✅ Final time:</b> <span id="final-text"></span></div><div><a class="btn primary" id="ics">📅 Add to calendar (.ics)</a> <button class="btn hidden" id="unfinal">Reopen</button></div></div>
+
+    <div class="layout">
+      <section class="card pane">
+        <h2>Your availability <span class="muted small" id="save-state"></span></h2>
+        <div id="join-box">
+          <div class="join"><input id="name" maxlength="30" placeholder="Your name" /><input id="pin" maxlength="8" placeholder="PIN (optional)" style="max-width:130px" inputmode="numeric" /><button class="btn primary" id="join">Join</button></div>
+          <p class="muted small">Add a 4–8 digit PIN so only you can edit your answers later.</p>
+        </div>
+        <div id="me-box" class="hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <span>Hi <b id="me-name"></b> · <a href="#" id="switch">switch</a></span>
+            <div class="seg" id="brush"><button class="y on" data-l="2">Available</button><button class="m" data-l="1">If needed</button><button class="x" data-l="0">Erase</button></div>
+          </div>
+          <div class="tgrid" id="mine"></div>
+          <div class="legend"><span><i style="background:var(--yes)"></i>available</span><span><i style="background:var(--maybe)"></i>if needed</span><span class="muted">drag to paint · saves automatically</span></div>
+        </div>
+      </section>
+
+      <section class="card pane">
+        <h2>Group availability <span class="muted small" id="hover-info"></span></h2>
+        <div class="tgrid group" id="group"></div>
+        <div class="legend"><span>0</span><div class="scale" id="scale"></div><span id="scale-max">0</span><span class="muted">people free</span></div>
+        <p class="muted small hidden" id="admin-hint" style="margin-top:8px">👑 Drag across the group grid to pick a final time, or click one of the best times.</p>
+      </section>
+
+      <aside class="side">
+        <div class="card" style="margin-bottom:16px">
+          <h2>Best times</h2>
+          <label style="margin-top:0">Meeting length</label><select id="duration"></select>
+          <div class="best" id="best" style="margin-top:12px"></div>
+        </div>
+        <div class="card">
+          <h2>Participants <span class="muted small" id="pcount"></span></h2>
+          <div id="people"></div>
+          <div id="admin-tools" class="hidden" style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="copy-admin">🔑 Copy admin link</button><button class="btn danger" id="delete">🗑 Delete event</button></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="welcome"><div class="card">
+    <h2>🎉 Event created</h2>
+    <p class="muted">Share the invite link. Keep the admin link private: you need it to pick the final time.</p>
+    <label>Invite link</label><div class="copy"><input readonly id="w-invite" /><button class="btn" data-copy="w-invite">Copy</button></div>
+    <label>Admin link (private)</label><div class="copy"><input readonly id="w-admin" /><button class="btn" data-copy="w-admin">Copy</button></div>
+    <button class="btn primary" style="margin-top:18px" id="w-close">Got it</button>
+  </div></div>
+  <div class="tip hidden" id="tip"></div>
+  <div class="toast" id="toast"></div>
+  <script src="/slots.js"></script>
+  <script src="/common.js"></script>
+  <script src="/event.js"></script>
+</body>
+</html>

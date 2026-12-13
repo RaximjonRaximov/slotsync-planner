@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SlotSync — find a time that works for everyone</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🗓️</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header><a class="logo" href="/">🗓 Slot<span>Sync</span></a></header>
+  <div class="wrap hero">
+    <div>
+      <h1>Find the time that works for everyone.</h1>
+      <p class="lead">Pick some candidate days and share one link. Everyone marks when they're free, and SlotSync shows the overlap live, in each person's own time zone.</p>
+      <ul class="features">
+        <li>🖌 <span><b>Paint your availability</b>Drag across the grid. Mark "available" or "if needed".</span></li>
+        <li>🔥 <span><b>Live group heatmap</b>See who's free in every slot. Updates arrive instantly over SSE.</span></li>
+        <li>🏆 <span><b>Ranked best times</b>Choose a meeting length and see which windows work for the most people.</span></li>
+        <li>🌍 <span><b>Time-zone aware</b>Slots are stored as UTC instants, so every viewer sees their own local times.</span></li>
+        <li>📅 <span><b>Finalize and export</b>Lock the time, then download an .ics file for any calendar.</span></li>
+      </ul>
+    </div>
+    <form class="card" id="create">
+      <h2>New event</h2>
+      <label>Title</label><input id="title" maxlength="80" placeholder="Team retro" required />
+      <label>Description <span class="muted small">(optional)</span></label><textarea id="desc" rows="2" maxlength="500" placeholder="Agenda, location, video link…"></textarea>
+      <label>Candidate days <span class="muted small" id="picked">(0 selected)</span></label>
+      <div class="cal-head"><button type="button" id="prev">‹</button><b id="month"></b><button type="button" id="next">›</button></div>
+      <div class="cal" id="cal"></div>
+      <div class="grid3">
+        <div><label>From</label><select id="start"></select></div>
+        <div><label>To</label><select id="end"></select></div>
+        <div><label>Slot</label><select id="slot"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">60 min</option></select></div>
+      </div>
+      <label>Time zone</label><select id="tz"></select>
+      <button class="btn primary" style="width:100%;justify-content:center;margin-top:18px;padding:12px">Create event →</button>
+    </form>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="/common.js"></script>
+  <script>
+  const sel = new Set(); let view = new Date(); view.setDate(1);
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = iso(new Date());
+  function renderCal() {
+    $('#month').textContent = view.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const first = (view.getDay() + 6) % 7, days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+    let html = ['Mo','Tu','We','Th','Fr','Sa','Su'].map(d => `<div class="dow">${d}</div>`).join('') + '<div></div>'.repeat(first);
+    for (let d = 1; d <= days; d++) { const k = iso(new Date(view.getFullYear(), view.getMonth(), d)); html += `<div class="day ${sel.has(k) ? 'on' : ''} ${k < today ? 'past' : ''} ${k === today ? 'today' : ''}" data-d="${k}">${d}</div>`; }
+    $('#cal').innerHTML = html; $('#picked').textContent = `(${sel.size} selected)`;
+  }
+  // click or drag to select several days
+  let painting = null;
+  $('#cal').addEventListener('pointerdown', e => { const d = e.target.dataset.d; if (!d) return; painting = !sel.has(d); toggle(d); });
+  $('#cal').addEventListener('pointerover', e => { const d = e.target.dataset.d; if (d && painting !== null) toggle(d); });
+  window.addEventListener('pointerup', () => painting = null);
+  // update classes in place (re-rendering mid-drag would detach the target and swallow pointerup)
+  function toggle(d) { if (painting) { if (sel.size < 21) sel.add(d); } else sel.delete(d); const el = document.querySelector(`.day[data-d="${d}"]`); if (el) el.classList.toggle('on', sel.has(d)); $('#picked').textContent = `(${sel.size} selected)`; }
+  document.addEventListener('pointercancel', () => painting = null);
+  $('#prev').onclick = () => { view.setMonth(view.getMonth() - 1); renderCal(); };
+  $('#next').onclick = () => { view.setMonth(view.getMonth() + 1); renderCal(); };
+  for (let h = 0; h <= 24; h++) { const lab = h === 24 ? '24:00' : `${String(h).padStart(2, '0')}:00`; if (h < 24) $('#start').innerHTML += `<option value="${h}" ${h === 9 ? 'selected' : ''}>${lab}</option>`; if (h > 0) $('#end').innerHTML += `<option value="${h}" ${h === 18 ? 'selected' : ''}>${lab}</option>`; }
+  fillTimezones($('#tz'));
+  renderCal();
+  $('#create').onsubmit = async e => {
+    e.preventDefault();
+    if (!sel.size) return toast('Pick at least one day');
+    try {
+      const r = await api('/api/events', { method: 'POST', body: { title: $('#title').value, description: $('#desc').value, dates: [...sel], startHour: +$('#start').value, endHour: +$('#end').value, slotMinutes: +$('#slot').value, timezone: $('#tz').value } });
+      localStorage.setItem('slotsync-admin-' + r.id, r.adminToken);
+      location.href = r.adminUrl + '&new=1';
+    } catch (err) { toast('⚠ ' + err.message); }
+  };
+  </script>
+</body>
+</html>
